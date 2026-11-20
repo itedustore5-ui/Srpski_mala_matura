@@ -119,7 +119,14 @@ router.get("/questions", requireAuth, async (req, res) => {
 });
 
 /** Текст из другог дела — шаље се одвојено од задатака који га прате. */
-router.get("/texts/:key", requireAuth, (req, res) => {
+router.get("/texts/:key", requireAuth, async (req, res) => {
+  const user = (req as AuthedRequest).user;
+  const allowedToPractice = canPractice(user, await getSettings());
+  if (!allowedToPractice.ok) {
+    res.status(403).json({ message: allowedToPractice.reason });
+    return;
+  }
+
   const found = texts.find((t) => t.key === req.params.key);
   if (!found) {
     res.status(404).json({ message: "Текст није пронађен." });
@@ -134,7 +141,19 @@ router.get("/texts/:key", requireAuth, (req, res) => {
 // уписује тек кад се област заврши, преко `/attempts`. Да свака провера пише у
 // базу, једно вежбање од тридесет задатака било би тридесет покушаја и просек
 // на прегледу не би значио ништа.
-router.post("/check", requireAuth, (req, res) => {
+//
+// Провера гране мора да стоји и овде, не само на `/questions` и `/attempts`.
+// Ова рута враћа `revealQuestion` — тачан одговор и објашњење. Без провере би
+// контролна грана прошла кроз све бројеве задатака и прочитала цело решење, па
+// би добила исти третман као експериментална и поређење би нестало.
+router.post("/check", requireAuth, async (req, res) => {
+  const user = (req as AuthedRequest).user;
+  const allowedToPractice = canPractice(user, await getSettings());
+  if (!allowedToPractice.ok) {
+    res.status(403).json({ message: allowedToPractice.reason });
+    return;
+  }
+
   const body = req.body as { questionId?: number; answer?: string };
   const question = questionById(Number(body.questionId));
 
@@ -237,11 +256,21 @@ router.post("/attempts", requireAuth, async (req, res) => {
       .returning();
 
     // Резултат по задатку — оно из чега се после чита шта је заборављено.
-    // Уписује се и за незбодоване задатке (`open`), да се зна да су виђени.
+    //
+    // Уписују се само задаци које је ученик стварно урадио, не цела област.
+    // При вежбању се излази кад се хоће, па би неурађени задаци ушли као
+    // `is_correct = false` и оборили израчунату тежину сваке ставке — а
+    // „није ни покушао“ и „покушао па погрешио“ нису исто. На испиту јесу, и
+    // тамо се уписују сви (види `exams.ts`).
+    //
+    // Незбодовани задаци (`open`) остају: ученик их јесте урадио, само их
+    // сервер не оцењује.
+    const submitted = relevant.filter((q) => answerMap.has(q.id));
+
     await recordItems(
       attempt!.id,
       user.id,
-      relevant.map((q, i) => {
+      submitted.map((q, i) => {
         const answer = answerMap.get(q.id) ?? "";
         return {
           questionId: q.id,

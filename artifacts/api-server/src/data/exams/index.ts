@@ -1,3 +1,8 @@
+import { zavrsni2026Jun } from "./zavrsni-2026-jun";
+import { zavrsni2025Jun } from "./zavrsni-2025-jun";
+import { zavrsni2024Jun } from "./zavrsni-2024-jun";
+import { zavrsni2023Jun } from "./zavrsni-2023-jun";
+import { zavrsni2022Jun } from "./zavrsni-2022-jun";
 import type { Question, SelectedText } from "../types";
 
 /**
@@ -31,7 +36,13 @@ export type ExamTest = {
  * званични тестови: измишљен „пример теста са претходне године“ ученику би
  * деловао као оригинал, а не би то био.
  */
-export const exams: ExamTest[] = [];
+export const exams: ExamTest[] = [
+  zavrsni2026Jun,
+  zavrsni2025Jun,
+  zavrsni2024Jun,
+  zavrsni2023Jun,
+  zavrsni2022Jun,
+];
 
 const byKey = new Map(exams.map((e) => [e.key, e]));
 

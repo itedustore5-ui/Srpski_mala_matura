@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { attemptItems, db, quizAttempts, users } from "@workspace/db";
 import { csvHeaders, toCsv } from "../lib/csv";
 import { MEASUREMENT_PHASES } from "../lib/study";
@@ -36,14 +36,25 @@ async function consentingParticipants() {
     .orderBy(users.researchId);
 }
 
-/** Поништени покушаји не улазе у анализу. */
-const validAttempts = () =>
-  db.select().from(quizAttempts).where(isNull(quizAttempts.invalidatedAt));
+/**
+ * Поништени покушаји не улазе у анализу.
+ *
+ * Сужавање на испитанике са сагласношћу ради упит, не филтер у меморији:
+ * подаци оних који нису пристали не треба ни да изађу из базе. Уз то је
+ * раније свака од три руте повлачила целу табелу покушаја.
+ */
+async function validAttempts(userIds: number[]) {
+  if (userIds.length === 0) return [];
+  return db
+    .select()
+    .from(quizAttempts)
+    .where(and(isNull(quizAttempts.invalidatedAt), inArray(quizAttempts.userId, userIds)));
+}
 
 // ── Широки облик ──────────────────────────────────────────────────────────
 router.get("/export/wide.csv", async (_req, res) => {
   const participants = await consentingParticipants();
-  const attempts = await validAttempts();
+  const attempts = await validAttempts(participants.map((p) => p.id));
 
   const header = [
     "research_id",
@@ -96,7 +107,7 @@ router.get("/export/wide.csv", async (_req, res) => {
 router.get("/export/long.csv", async (_req, res) => {
   const participants = await consentingParticipants();
   const byId = new Map(participants.map((p) => [p.id, p]));
-  const attempts = await validAttempts();
+  const attempts = await validAttempts(participants.map((p) => p.id));
 
   const header = [
     "research_id",
@@ -157,14 +168,20 @@ router.get("/export/items.csv", async (_req, res) => {
   const participants = await consentingParticipants();
   const byId = new Map(participants.map((p) => [p.id, p]));
 
-  const rows = await db
-    .select({
-      item: attemptItems,
-      attempt: quizAttempts,
-    })
-    .from(attemptItems)
-    .innerJoin(quizAttempts, eq(quizAttempts.id, attemptItems.attemptId))
-    .where(isNull(quizAttempts.invalidatedAt));
+  const ids = participants.map((p) => p.id);
+  const rows =
+    ids.length === 0
+      ? []
+      : await db
+          .select({
+            item: attemptItems,
+            attempt: quizAttempts,
+          })
+          .from(attemptItems)
+          .innerJoin(quizAttempts, eq(quizAttempts.id, attemptItems.attemptId))
+          .where(
+            and(isNull(quizAttempts.invalidatedAt), inArray(attemptItems.userId, ids)),
+          );
 
   const header = [
     "research_id",

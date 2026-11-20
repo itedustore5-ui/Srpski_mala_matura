@@ -13,6 +13,7 @@ import {
   getSettings,
   isPhase,
   isStudyArm,
+  type Form,
 } from "../lib/study";
 import { requireAdmin, requireAuth, type AuthedRequest } from "../middlewares/auth";
 
@@ -74,6 +75,34 @@ router.patch("/research/settings", async (req, res) => {
       res.status(409).json({
         message:
           "Форме се више не могу мењати — мерење је почело. Промена би значила да групе нису прошле кроз исти скуп тестова.",
+      });
+      return;
+    }
+  }
+
+  // Исту проверу ради и verify:study, али она се покреће ретко, а форма се у
+  // екрану Студија поставља једним кликом. Ако две форме покажу на исти тест,
+  // латински квадрат више не уравнотежује тежину — и то се открије тек после
+  // мерења, кад се подаци не могу поправити. Зато стоји на самој путањи.
+  if (body.forms) {
+    const known = new Set(examSummaries().map((e) => e.key));
+    for (const f of FORMS) {
+      const key = body.forms[f];
+      if (key != null && !known.has(key)) {
+        res.status(400).json({ message: `Непознат тест: ${key}.` });
+        return;
+      }
+    }
+    const current = await getSettings();
+    const next: Record<Form, string | null> = {
+      A: "A" in body.forms ? (body.forms.A ?? null) : current.formAExam,
+      B: "B" in body.forms ? (body.forms.B ?? null) : current.formBExam,
+      C: "C" in body.forms ? (body.forms.C ?? null) : current.formCExam,
+    };
+    const chosen = FORMS.map((f) => next[f]).filter((k): k is string => k !== null);
+    if (new Set(chosen).size !== chosen.length) {
+      res.status(400).json({
+        message: "Две форме не смеју показивати на исти тест — уравнотежење тада не ради.",
       });
       return;
     }

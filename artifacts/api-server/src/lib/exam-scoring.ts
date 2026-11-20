@@ -1,6 +1,6 @@
 import type { Question } from "../data/types";
 import { isScored } from "../data/types";
-import { scoreAnswer } from "./scoring";
+import { normalize, scoreAnswer } from "./scoring";
 
 /**
  * Бодовање завршног испита.
@@ -73,7 +73,18 @@ export function scoreExamAnswer(question: Question, answer: string): number {
       return toHalfPoints(given.size / correct.size, question.points);
     }
 
-    // Једноструки избор и допуњавање немају делимично тачан одговор.
+    case "fill": {
+      // Допуњавање са више поља носи делимичне поене кад су нека тачна.
+      // Званични кључ то изричито тражи: у задатку 7 из 2026. два тачна од
+      // три носе 0,5 бода. Са једним пољем ништа се не мења — однос је 0 или 1.
+      const given = answer.split("|");
+      const hits = question.fields.filter((field, i) =>
+        field.accepted.some((variant) => normalize(variant) === normalize(given[i] ?? "")),
+      ).length;
+      return toHalfPoints(hits / question.fields.length, question.points);
+    }
+
+    // Једноструки избор нема делимично тачан одговор.
     default:
       return 0;
   }

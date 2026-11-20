@@ -56,5 +56,10 @@ Thumbs.db
 # Pravilo hvata svaki PDF u korenu, da ne pukne ako se fajl preimenuje.
 /*.pdf
 
+# Zvanični testovi sa završnih ispita i uputstva za pregledanje (ZVKOV).
+# Izvorni dokumenti ostaju van repoa; u git ide samo ono što iz njih bude
+# prepisano u `src/data/exams/`.
+*.pdf
+
 # Rezervne kopije baze koje pravi skripta backup
 /backup/

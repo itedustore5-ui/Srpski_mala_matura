@@ -22,7 +22,7 @@ import { isScored } from "../data/types";
  * Изједначавање писама би му дало поен који на испиту не би добио, па би вежба
  * лагала о спремности.
  */
-const normalize = (value: string) =>
+export const normalize = (value: string) =>
   value
     .trim()
     .toLowerCase()

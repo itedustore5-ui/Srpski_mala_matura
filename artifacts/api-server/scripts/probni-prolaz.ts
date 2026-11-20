@@ -64,8 +64,15 @@ async function main() {
 
   console.log(`Пробни пролаз против ${BASE}\n`);
 
-  const health = await call("/health");
-  if (health.status !== 200) throw new Error(`Сервер не одговара на ${BASE}/api/health`);
+  const health = await call("/healthz");
+  if (health.status !== 200) throw new Error(`Сервер не одговара на ${BASE}/api/healthz`);
+
+  // Непозната путања мора да врати 404, а не почетну страну са статусом 200 —
+  // иначе би и ова провера изнад „пролазила“ звањем непостојеће руте.
+  const unknown = await call("/ova-ruta-ne-postoji");
+  if (unknown.status !== 404) {
+    bad(`непозната /api путања враћа ${unknown.status}, а мора 404`);
+  } else ok("непозната /api путања: 404");
 
   const adminToken = await login(ADMIN, ADMIN_PASSWORD);
   ok("админ пријава");
@@ -139,6 +146,22 @@ async function main() {
   if (kAttempt.status !== 403) bad(`POST /attempts контролној грани враћа ${kAttempt.status}, а мора 403`);
   else ok("POST /attempts: 403 за контролну грану");
 
+  // `/check` враћа тачан одговор и објашњење. Ако није затворена, контролна
+  // грана прође кроз све бројеве задатака и прочита цело решење — тиме добија
+  // исти третман као експериментална и поређење нестаје.
+  const kCheck = await call(
+    "/check",
+    { method: "POST", body: JSON.stringify({ questionId: 1, answer: "0" }) },
+    kToken,
+  );
+  if (kCheck.status !== 403) {
+    bad(`POST /check контролној грани враћа ${kCheck.status}, а мора 403 — цуре тачни одговори`);
+  } else ok("POST /check: 403 за контролну грану");
+
+  const kText = await call("/texts/stari-ras", {}, kToken);
+  if (kText.status !== 403) bad(`GET /texts контролној грани враћа ${kText.status}, а мора 403`);
+  else ok("GET /texts: 403 за контролну грану");
+
   // ── Експериментална грана вежба ──────────────────────────────────────────
   const eToken = await login("proba.eksper", PROBA_PASSWORD);
 
@@ -191,8 +214,16 @@ async function main() {
     }
 
     const stavke = await db.select().from(attemptItems).where(eq(attemptItems.attemptId, attemptId));
-    if (stavke.length === 0) bad("нема редова у attempt_items — најважнија табела остаје празна");
-    else ok(`attempt_items: ${stavke.length} редова`);
+    if (stavke.length === 0) {
+      bad("нема редова у attempt_items — најважнија табела остаје празна");
+    } else if (stavke.length !== izabrani.length) {
+      // Неурађени задаци не смеју да уђу: ушли би као нетачни и оборили
+      // израчунату тежину сваке ставке.
+      bad(
+        `attempt_items има ${stavke.length} редова, а предато је ${izabrani.length} одговора — ` +
+          "уписују се и задаци које ученик није урадио",
+      );
+    } else ok(`attempt_items: ${stavke.length} редова, тачно колико је предато`);
 
     // Време се бележи само за задатке на којима је ученик стварно био; за
     // остале у скупу остаје празно и то је исправно.

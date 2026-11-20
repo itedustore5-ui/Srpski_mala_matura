@@ -105,10 +105,11 @@ export default function AdminPage() {
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 outline-none focus:border-primary"
                 />
               </Field>
-              <Field label="Лозинка">
+              <Field label={editingId === null ? "Лозинка" : "Лозинка (празно = не мењај)"}>
                 <input
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  placeholder={editingId === null ? "" : "остави празно да остане иста"}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 outline-none focus:border-primary"
                 />
               </Field>

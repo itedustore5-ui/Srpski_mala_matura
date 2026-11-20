@@ -92,6 +92,8 @@ lib/db/                   Drizzle šema + SQL migracije
 docs/DEPLOY.md            Render + Postgres, korak po korak
 docs/ISTRAZIVANJE.md      aplikacija kao instrument merenja — pročitati pre
                           diranja faza, rotacije ili izvoza
+docs/SABLON-CLAUDE.md     isti pristup za drugi predmet (biologija, istorija,
+                          geografija) — kopira se u novi repo kao CLAUDE.md
 ```
 
 ## Tipovi zadataka
@@ -113,6 +115,12 @@ docs/ISTRAZIVANJE.md      aplikacija kao instrument merenja — pročitati pre
 `revealQuestion` se šalje tek u odgovoru na predaju. `verify:scoring` proverava
 da nijedno polje sa tačnim odgovorom nije u sanitizovanom objektu — ako dodaješ
 polje u model zadatka, dopuni i tu listu.
+
+**Svaka ruta koja vraća tačan odgovor mora imati istu proveru prava.**
+`POST /check` je dugo stajao bez provere grane dok su je `/questions` i
+`/attempts` imali — kontrolna grana je mogla da prođe kroz sve brojeve zadataka
+i pročita celo rešenje, čime bi dobila isti tretman kao eksperimentalna. Kad
+dodaješ rutu, pitaj se vraća li nešto što se ne sme videti unapred.
 
 **Server je jedini koji boduje.** Klijent ne računa tačnost ni za prikaz.
 
@@ -140,11 +148,25 @@ putanji (`canPractice`, `canMeasure` u `src/lib/study.ts`).
 **`attempt_items` se piše uz svaki pokušaj.** Iz pokušaja se zna koliko je neko
 znao, odatle šta je znao — a to se naknadno ne može rekonstruisati.
 
+Pri **vežbanju** se upisuju samo zadaci koje je učenik stvarno uradio: iz
+vežbanja se izlazi kad se hoće, pa bi neurađeni ušli kao `is_correct = false` i
+oborili izračunatu težinu stavke. Na **ispitu** se upisuju svi — tamo prazan
+odgovor jeste netačan.
+
+**Brisanje naloga kaskadno briše i sve pokušaje i `attempt_items`.** Zato
+`DELETE /admin/users/:id` odbija da obriše samog sebe, poslednjeg aktivnog
+admina i svakog ko je upisan u studiju.
+
 **Izmišljeni testovi se ne unose.** Lista testova sa prethodnih ispita je prazna
 dok se ne unesu zvanični — učeniku bi izmišljen test delovao kao original.
 
 ## Zamke na koje se već naletelo
 
+- **Nepoznata putanja pod `/api` mora da vrati JSON 404.** Bez toga je hvata
+  `app.get("/{*path}")` i vraća `index.html` sa statusom 200: klijent dobije
+  HTML, `response.json()` pukne, a u interfejsu se pojavi „Дошло је до грешке“
+  umesto jasnog 404. Zbog toga je provera zdravlja u `probni-prolaz` dugo
+  „prolazila“ iako je zvala nepostojeću putanju (`/health` umesto `/healthz`).
 - **Rezultat po oblasti se ne čita iz jednog pokušaja.** Oblasti se vežbaju
   odvojeno, pa „najbolji ukupni“ pokušaj po pravilu ne sadrži traženu oblast.
   Zato svaki pokušaj nosi `level` i `area`, a najbolji se traži među pokušajima
@@ -185,3 +207,8 @@ dok se ne unesu zvanični — učeniku bi izmišljen test delovao kao original.
 - `quiz_users.password_plain` čuva lozinku u čitljivom obliku da bi je nastavnik
   video u admin panelu. Učenici su maloletni; ako aplikacija izađe iz lokalne
   upotrebe, ovo treba ukloniti zajedno sa prikazom lozinke.
+- `quiz_users.quiz_once` i `never_expires` se prenose kroz šemu, admin rute i
+  klijentske tipove, ali ih **nijedna ruta ne proverava** i u interfejsu nemaju
+  kontrolu. Ono što je `quiz_once` trebalo da radi sada radi nacrt studije
+  (jedan pokušaj po fazi, `denyMeasurement`). Kolone su bezopasne pa nisu
+  uklanjane — u novom repou ih ne prenositi.
