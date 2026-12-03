@@ -29,6 +29,9 @@ Zadaci su uneti i boduju se; nedostaje samo telo samih odlomaka. U
 zameniti pasusima, svaki pasus kao poseban string u nizu. `verify:scoring` ih
 sam nabraja na kraju izlaza, sa brojem strane u zbirci, pa se ne mogu izgubiti.
 
+**Korak po korak, sa tabelom strana i pravilima za svaki tekst:**
+[LEPLJENJE-TEKSTOVA.md](LEPLJENJE-TEKSTOVA.md).
+
 Razlog: pisanje dužih doslovnih odlomaka iz objavljenih književnih dela
 prekidao je filter sadržaja na strani modela. Kratki odlomci (nekoliko
 rečenica) prolaze — zato zadaci, koji citiraju kratke isečke, jesu uneti.
