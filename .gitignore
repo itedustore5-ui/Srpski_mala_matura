@@ -63,3 +63,8 @@ Thumbs.db
 
 # Rezervne kopije baze koje pravi skripta backup
 /backup/
+
+# Površina za lepljenje odlomaka drugog dela. Sadržaj se posle unosa nalazi u
+# src/data/texts.ts i tamo mu je mesto; da ovi fajlovi idu u git, isti tekst bi
+# stajao na dva mesta i tiho se razišao.
+/artifacts/api-server/tekstovi/

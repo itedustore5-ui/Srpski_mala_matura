@@ -1,8 +1,8 @@
 # Stanje prepisivanja zbirke
 
-Zbirka ima **450 zadataka**; uneto je **441**. Tačan broj u svakom trenutku
-ispisuje `verify:scoring`, po nivou i oblasti, a na kraju izlaza navodi i
-tekstove drugog dela čije telo još čeka:
+Zbirka ima **450 zadataka** i **svih 450 je uneto**, zajedno sa svim odlomcima
+drugog dela. Tačan broj u svakom trenutku ispisuje `verify:scoring`, po nivou i
+oblasti:
 
 ```bash
 pnpm --filter @workspace/api-server run verify:scoring
@@ -20,41 +20,36 @@ pnpm --filter @workspace/api-server run verify:scoring
 4. Prilozi (plakat, obrazac, rečnik) se seku iz PDF-a u
    `artifacts/srpski-kviz/public/images/zadatak-NNN.png`.
 
-## Šta još nedostaje
+## Odlomci drugog dela — kako su ušli
 
-### 1. Odlomci uz zadatke drugog dela
+Pisanje dužih doslovnih odlomaka iz objavljenih književnih dela prekidao je
+filter sadržaja na strani modela; kratki isečci prolaze, pa su zadaci (koji
+citiraju po rečenicu-dve) uneti odmah, a odlomci su morali drugim putem.
 
-Zadaci su uneti i boduju se; nedostaje samo telo samih odlomaka. U
-`src/data/texts.ts` svaki takav unos ima `body: [ZA_LEPLJENJE]` — taj red treba
-zameniti pasusima, svaki pasus kao poseban string u nizu. `verify:scoring` ih
-sam nabraja na kraju izlaza, sa brojem strane u zbirci, pa se ne mogu izgubiti.
+Rešenje je skripta `uvezi-tekstove`: tekst se lepi u obične `.txt` fajlove u
+`artifacts/api-server/tekstovi/`, a skripta ga unese u `texts.ts` kao ispravan
+TypeScript. Usput sama ispravlja ono što se zalepi zajedno sa tekstom —
+markdown kurziv, dvokolonske tabele, latinična slova koja izgledaju kao
+ćirilična, i uvodnu rečenicu zbirke („Прочитај одломак… па одговори“), koja
+uvodi zadatke a nije deo književnog teksta.
 
-**Korak po korak, sa tabelom strana i pravilima za svaki tekst:**
-[LEPLJENJE-TEKSTOVA.md](LEPLJENJE-TEKSTOVA.md).
+Postupak je opisan u [LEPLJENJE-TEKSTOVA.md](LEPLJENJE-TEKSTOVA.md). Isto važi
+i za zadatak 144, čija su dva odlomka ušla istim putem.
 
-Razlog: pisanje dužih doslovnih odlomaka iz objavljenih književnih dela
-prekidao je filter sadržaja na strani modela. Kratki odlomci (nekoliko
-rečenica) prolaze — zato zadaci, koji citiraju kratke isečke, jesu uneti.
-Tekstovi koji su prošli i stoje u celini: *Potraga za Starim Rasom*, Ilićev
-*Sveti Sava* i Antićeva *Odluka*.
-
-### 2. Zadatak 144
-
-Zahtev, ponuđeni odgovori i tačni odgovori su upisani; nedostaje `passage` (dva
-odlomka sa strana 64–65). Zadatak stoji zakomentarisan u
-`questions/napredni-citanje.ts`, sa označenim mestom za lepljenje.
-
-### 3. Zadaci 326–333 — strane koje nedostaju u skenu
+## Zadaci 326–333 — strane kojih nema u skenu
 
 Skeniranje nije potpuno. Brojevi strana u podnožju idu 139 → **142** i
-187 → **189**, pa u fajlu nema ovih strana:
+187 → **189**, pa u PDF-u nema strana 140–141 (zadaci 326–333 uz Domanovićevu
+*Vođu*) ni strane 188 (prazna/pregradna pre odeljka REŠENJA).
 
-| Strana knjige | Šta je na njoj | Posledica |
-|---|---|---|
-| 140–141 | zadaci **326–333** uz Domanovićevu *Vođu* | ne mogu se uneti; rešenja za njih postoje (str. 216), ali bez teksta zahteva unos bi bio nagađanje |
-| 188 | poslednja strana pre odeljka REŠENJA | prazna/pregradna — ništa se ne gubi |
+Zadaci 326–333 su na kraju uneti sa **fotografija te dve strane**. Tačni
+odgovori ni tu nisu uzimani sa fotografije — primerak je rešen — nego iz
+odeljka REŠENJA na strani 216, koji u skenu postoji. Kod zadatka 326 se to i
+isplatilo: po normi iza zatvorenih navodnika dolazi zapeta, pa tačan odgovor
+nije onaj koji deluje očekivano.
 
-Ovo je jedino što se ne može popraviti bez potpunijeg skena.
+Ako nekad zatreba još koja strana, pomak je: **strana u knjizi = strana u PDF-u
++ 2** do strane 139, **+ 4** od 142 do 187, i **+ 5** od 189 nadalje.
 
 ## Posle svake dopune
 

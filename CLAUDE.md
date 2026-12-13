@@ -56,6 +56,7 @@ Iz `artifacts/api-server`, ili sa `pnpm --filter @workspace/api-server run <x>`:
 | `migrate` | primenjuje SQL migracije iz `lib/db/migrations/` |
 | `seed` | prvi admin nalog (`ADMIN_INITIAL_PASSWORD`) |
 | `reset-password <korisnik>` | promena lozinke (`NEW_PASSWORD`); bez argumenta lista naloge |
+| `uvezi-tekstove` | unosi odlomke drugog dela iz `tekstovi/*.txt` u `texts.ts` |
 | `backup` | sve tabele u lokalni folder; pokreće se posle svakog merenja |
 
 Pre commit-a uvek:
@@ -157,8 +158,10 @@ odgovor jeste netačan.
 `DELETE /admin/users/:id` odbija da obriše samog sebe, poslednjeg aktivnog
 admina i svakog ko je upisan u studiju.
 
-**Izmišljeni testovi se ne unose.** Lista testova sa prethodnih ispita je prazna
-dok se ne unesu zvanični — učeniku bi izmišljen test delovao kao original.
+**Izmišljeni testovi se ne unose.** Lista testova sa prethodnih ispita stoji
+prazna dok se ne unesu zvanični — učeniku bi izmišljen test delovao kao
+original. Uneto je pet zvaničnih ZVKOV testova (2022–2026), svaki 20 zadataka i
+20 poena; forme A, B i C studije vezane su za 2024, 2023. i 2022.
 
 ## Zamke na koje se već naletelo
 
